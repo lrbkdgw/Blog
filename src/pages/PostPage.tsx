@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowUp,
@@ -305,6 +305,7 @@ function HistoryDialog({
 
 export default function PostPage() {
   const { slug = '' } = useParams()
+  const { hash, key } = useLocation()
   const navigate = useNavigate()
   const [posts] = usePosts(true)
   const { siteLayout } = useBackground()
@@ -415,8 +416,8 @@ export default function PostPage() {
   }, [])
 
   useEffect(() => {
-    if (!visiblePost || isEncryptedPost(visiblePost) || !window.location.hash) return
-    let id = window.location.hash.slice(1)
+    if (!visiblePost || isEncryptedPost(visiblePost) || !hash) return
+    let id = hash.slice(1)
     try {
       id = decodeURIComponent(id)
     } catch {
@@ -430,7 +431,7 @@ export default function PostPage() {
       }
     }, 120)
     return () => window.clearTimeout(timer)
-  }, [visiblePost])
+  }, [visiblePost, hash, key])
 
   if (!post || !snapshot || !historyBase) {
     return (
@@ -542,11 +543,11 @@ export default function PostPage() {
               onUnlock={unlock}
             />
           )}
-          {/* 标签不参与加密，锁定状态下也能直接跳转到对应标签页。 */}
+          {/* 标签不参与加密，锁定状态下也能直接跳转到按标签筛选的归档页。 */}
           {snapshot.tags.length > 0 && (
             <div className="mx-auto mt-4 flex max-w-md flex-wrap items-center justify-center gap-1.5">
               {snapshot.tags.map((tag) => (
-                <Link key={tag} to={`/tags/${encodeURIComponent(tag)}`} className="chip">
+                <Link key={tag} to={`/archive?tag=${encodeURIComponent(tag)}`} className="chip">
                   <Hash size={11} />
                   {tag}
                 </Link>
@@ -585,7 +586,7 @@ export default function PostPage() {
             )}
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {article.draft && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400"><FileEdit size={11} />草稿（仅你可见）</span>}
-              {article.tags.map((tag) => <Link key={tag} to={`/tags/${encodeURIComponent(tag)}`} className="chip"><Hash size={11} />{tag}</Link>)}
+              {article.tags.map((tag) => <Link key={tag} to={`/archive?tag=${encodeURIComponent(tag)}`} className="chip"><Hash size={11} />{tag}</Link>)}
             </div>
             <h1 className="font-serif text-3xl font-bold leading-tight tracking-tight text-ink-900 sm:text-[2.6rem] dark:text-white">{article.title}</h1>
             {article.summary && <p className="mt-4 text-[15.5px] leading-relaxed text-ink-500 dark:text-ink-400">{article.summary}</p>}

@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useBackground } from './lib/background'
 import Home from './pages/Home'
@@ -7,7 +7,6 @@ import Home from './pages/Home'
 const GalaxyHome = lazy(() => import('../cosmic/GalaxyHome'))
 const PostPage = lazy(() => import('./pages/PostPage'))
 const Archive = lazy(() => import('./pages/Archive'))
-const TagsPage = lazy(() => import('./pages/TagsPage'))
 const Toolbox = lazy(() => import('./pages/Toolbox'))
 const EchoCave = lazy(() => import('./pages/EchoCave'))
 const LanEdit = lazy(() => import('./pages/LanEdit'))
@@ -18,6 +17,11 @@ const Admin = lazy(() => import('./pages/Admin'))
 const Editor = lazy(() => import('./pages/Editor'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+
+function LegacyTags() {
+  const { tag } = useParams()
+  return <Navigate replace to={tag ? `/archive?tag=${encodeURIComponent(tag)}` : '/archive'} />
+}
 
 function Loading() {
   return (
@@ -37,8 +41,7 @@ export default function App() {
           {siteLayout !== 'galaxy' && <Route index element={<Home />} />}
           <Route path="posts/:slug" element={<PostPage />} />
           <Route path="archive" element={<Archive />} />
-          <Route path="tags" element={<TagsPage />} />
-          <Route path="tags/:tag" element={<TagsPage />} />
+          <Route path="tags/:tag?" element={<LegacyTags />} />
           <Route path="toolbox" element={<Toolbox />} />
           <Route path="toolbox/echo" element={<EchoCave />} />
           {/* 局域网协作（issue #112）：中心是用户自己跑的进程，只在离线版入口里出现 */}

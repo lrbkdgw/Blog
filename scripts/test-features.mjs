@@ -356,7 +356,6 @@ test('全站所有路由页面与悬浮门户组件均已接入顶部防冲突�
     'src/pages/Home.tsx',
     'src/pages/PostPage.tsx',
     'src/pages/Archive.tsx',
-    'src/pages/TagsPage.tsx',
     'src/pages/Toolbox.tsx',
     'src/pages/About.tsx',
     'src/pages/SettingsPage.tsx',

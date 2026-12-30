@@ -20,7 +20,6 @@ import {
   Search,
   Settings2,
   Sun,
-  Tags,
   Telescope,
   Wrench,
   X,
@@ -40,7 +39,6 @@ export interface CoreMenuProps {
 
 const destinations: [string, string, LucideIcon][] = [
   ['/archive', '文章归档', Archive],
-  ['/tags', '文章标签', Tags],
   ['/toolbox', '百宝箱', Wrench],
   ['/about', '博客帮助', BookOpen],
 ]

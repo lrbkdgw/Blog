@@ -238,7 +238,9 @@ export function singleHtmlPlugin(options = {}) {
         : `${html}${scriptTag}`
 
       // ---------- 3) 收尾自检 ----------
-      const refs = [...html.matchAll(/(?:src|href)\s*=\s*["']([^"'#]+)["']/gi)].map((match) => match[1])
+      // 文章的代码示例也可能含 href 或 src，只检查 HTML 标签，保留脚本的开始标签。
+      const shell = html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script\s*>/gi, '$1</script>')
+      const refs = [...shell.matchAll(/(?:src|href)\s*=\s*["']([^"'#]+)["']/gi)].map((match) => match[1])
       const broken = refs.filter(
         (url) =>
           !url.startsWith('data:') &&

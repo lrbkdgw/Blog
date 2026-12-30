@@ -8,13 +8,12 @@ import {
   LogOut,
   Mail,
   Menu,
-  Moon,
   Orbit,
   PenLine,
   Rss,
   Search,
   Settings,
-  Sun,
+  UserRound,
   X,
 } from 'lucide-react'
 import { CoreMenu } from '../../cosmic/CoreMenu'
@@ -24,8 +23,6 @@ import '../../cosmic/page-navigation.css'
 import { useBackground } from '../lib/background'
 import { siteConfig } from '../lib/config'
 import { installHeaderYield, requestHeaderYieldRefresh } from '../lib/headerYield'
-import { useTheme } from '../lib/theme'
-import { DEFAULT_COLOR_THEME } from '../lib/themes'
 import { useAuth } from '../lib/auth'
 /**
  * 动态背景（canvas 渲染器）按需要再加载（issue #128：首屏提速）。
@@ -46,39 +43,9 @@ import { BackgroundImageLayer } from './BackgroundImageLayer'
 const NAV = [
   { to: '/', label: '首页', end: true },
   { to: '/archive', label: '归档' },
-  { to: '/tags', label: '标签' },
   { to: '/toolbox', label: '百宝箱' },
   { to: '/about', label: '帮助' },
 ]
-
-function ThemeToggle() {
-  const { theme, toggle, colorTheme } = useTheme()
-  // 开启配色主题后，明暗切换收进「配色主题」面板（面板里仍有浅色/深色/跟随系统），
-  // 页头不再重复占位。
-  if (colorTheme !== DEFAULT_COLOR_THEME) return null
-  return (
-    <button
-      onClick={toggle}
-      type="button"
-      aria-label={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
-      title={theme === 'dark' ? '浅色模式' : '深色模式'}
-      className="btn-ghost relative h-9 w-9 overflow-hidden !px-0"
-    >
-      <Sun
-        size={18}
-        className={`absolute transition-all duration-300 ${
-          theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'
-        }`}
-      />
-      <Moon
-        size={18}
-        className={`absolute transition-all duration-300 ${
-          theme === 'dark' ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100'
-        }`}
-      />
-    </button>
-  )
-}
 
 function Logo() {
   return (
@@ -108,23 +75,30 @@ function UserMenu() {
     return () => document.removeEventListener('mousedown', onClick)
   }, [])
 
-  if (!isAuthed) {
-    return (
-      <Link to="/login" className="btn-outline hidden h-9 sm:inline-flex">
-        <LogIn size={15} />
-        登录
-      </Link>
-    )
-  }
-
   return (
-    <div ref={ref} className="relative">
+    <div
+      ref={ref}
+      className="relative"
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open) {
+          setOpen(false)
+          ref.current?.querySelector('button')?.focus()
+        }
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+      }}
+    >
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-ink-200 bg-gradient-to-br from-brand-400 to-indigo-600 text-xs font-bold text-white transition hover:ring-4 hover:ring-brand-500/15 dark:border-white/15"
+        type="button"
         aria-label="账户菜单"
+        aria-expanded={open}
       >
-        {ghUser?.avatar_url ? (
+        {!isAuthed ? (
+          <UserRound aria-hidden="true" size={21} strokeWidth={2} />
+        ) : ghUser?.avatar_url ? (
           <img src={ghUser.avatar_url} alt="" className="h-full w-full object-cover" />
         ) : (
           (siteConfig.author.name[0] || 'A').toUpperCase()
@@ -135,10 +109,10 @@ function UserMenu() {
         <div className="card absolute right-0 top-11 w-56 animate-scale-in overflow-hidden p-1.5 !bg-white/95 dark:!bg-ink-900/95">
           <div className="border-b border-ink-200/70 px-3 py-2.5 dark:border-white/10">
             <p className="truncate text-sm font-medium text-ink-900 dark:text-white">
-              {ghUser?.name || ghUser?.login || siteConfig.author.name}
+              {isAuthed ? ghUser?.name || ghUser?.login || siteConfig.author.name : '访客'}
             </p>
             <p className="truncate text-xs text-ink-400">
-              {ghUser ? `GitHub 账号 · @${ghUser.login}` : '已登录'}
+              {!isAuthed ? '未登录' : ghUser ? `GitHub 账号 · @${ghUser.login}` : '已登录'}
             </p>
           </div>
           {[
@@ -156,16 +130,27 @@ function UserMenu() {
               {item.label}
             </Link>
           ))}
-          <button
-            onClick={() => {
-              logout()
-              setOpen(false)
-            }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
-          >
-            <LogOut size={15} />
-            退出登录
-          </button>
+          {isAuthed ? (
+            <button
+              onClick={() => {
+                logout()
+                setOpen(false)
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+            >
+              <LogOut size={15} />
+              退出登录
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-brand-600 transition hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/10"
+            >
+              <LogIn size={15} />
+              登录
+            </Link>
+          )}
         </div>
       )}
     </div>
@@ -174,7 +159,6 @@ function UserMenu() {
 
 function Header({ onSearch }: { onSearch: () => void }) {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const { isAuthed } = useAuth()
   const location = useLocation()
 
   useEffect(() => setMobileOpen(false), [location.pathname])
@@ -234,8 +218,6 @@ function Header({ onSearch }: { onSearch: () => void }) {
 
           <ThemePicker />
 
-          <ThemeToggle />
-
           <Link to="/admin/new" className="btn-primary hidden h-9 sm:inline-flex">
             <PenLine size={15} />
             写文章
@@ -276,40 +258,14 @@ function Header({ onSearch }: { onSearch: () => void }) {
                 <Settings size={15} />
                 设置
               </Link>
-              {OFFLINE ? (
-                <>
-                  <Link to="/admin" className="btn-outline flex-1">
-                    <LayoutDashboard size={15} />
-                    管理
-                  </Link>
-                  <Link to="/admin/new" className="btn-primary flex-1">
-                    <PenLine size={15} />
-                    写文章
-                  </Link>
-                </>
-              ) : isAuthed ? (
-                <>
-                  <Link to="/admin" className="btn-outline flex-1">
-                    <LayoutDashboard size={15} />
-                    管理
-                  </Link>
-                  <Link to="/admin/new" className="btn-primary flex-1">
-                    <PenLine size={15} />
-                    写文章
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link to="/admin/new" className="btn-outline flex-1">
-                    <PenLine size={15} />
-                    写文章
-                  </Link>
-                  <Link to="/login" className="btn-primary flex-1">
-                    <LogIn size={15} />
-                    登录
-                  </Link>
-                </>
-              )}
+              <Link to="/admin" className="btn-outline flex-1">
+                <LayoutDashboard size={15} />
+                管理
+              </Link>
+              <Link to="/admin/new" className="btn-primary flex-1">
+                <PenLine size={15} />
+                写文章
+              </Link>
             </div>
           </nav>
         </div>
